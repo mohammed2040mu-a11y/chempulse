@@ -414,12 +414,11 @@ function openDeployConsole() { if (/^https:\/\//.test(CFG.deployConsoleUrl)) win
 
 // ---------- UI: bottom nav + settings ----------
 function injectNav() {
-  const items = [[PATHS.scanner, 'qr_code_scanner', 'Scan', 'scanner'], [PATHS.hub, 'hub', 'Hub', 'hub'], [PATHS.dashboard, 'dashboard', 'Lab', 'dashboard'],
-    [PATHS.clinical, 'health_and_safety', 'Clinical', 'clinical'], [PATHS.matrix, 'leaderboard', 'Matrix', 'matrix']];
+  const items = [[PATHS.scanner, 'qr_code_scanner', 'Scan', 'scanner'], [PATHS.hub, 'hub', 'Hub', 'hub'], [PATHS.dashboard, 'dashboard', 'Lab', 'dashboard']];
   const nav = document.createElement('nav');
   nav.className = 'fixed bottom-0 inset-x-0 z-40 bg-light-primary text-light-on-primary border-t border-light-primary-container';
   nav.style.paddingBottom = 'env(safe-area-inset-bottom)';
-  nav.innerHTML = `<div class="max-w-xl mx-auto grid grid-cols-6">${items.map(([h, ic, l, p]) =>
+  nav.innerHTML = `<div class="max-w-xl mx-auto grid grid-cols-4">${items.map(([h, ic, l, p]) =>
     `<a href="${h}" class="flex flex-col items-center justify-center min-h-[56px] gap-0.5 text-[11px] font-semibold ${p === PAGE ? 'text-scan-cyan bg-light-primary-container' : 'opacity-80'}"><span class="material-symbols-outlined text-[22px]">${ic}</span>${l}</a>`).join('')}
     <button type="button" id="cp-nova-btn" class="flex flex-col items-center justify-center min-h-[56px] gap-0.5 text-[11px] font-semibold text-scan-cyan"><span class="material-symbols-outlined text-[22px]">science</span>Dr. Nova</button></div>`;
   document.body.appendChild(nav);

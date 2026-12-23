@@ -22,6 +22,8 @@ export default {
       ctx.waitUntil(cache.put(key, res.clone()));
       return res;
     }
+    // Clinical and Matrix screens were removed: their old links open the scanner
+    if (/^\/(chem-dashboard-clinical|chem-matrix)(\/|$)/.test(url.pathname)) return Response.redirect(url.origin + '/scanner-main/ChemPulseScanner.html', 302);
     return env.ASSETS.fetch(request);
   }
 };
