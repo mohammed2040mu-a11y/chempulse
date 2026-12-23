@@ -2,7 +2,7 @@
 <pre id="o">starting…</pre>
 <script type="module">
 const o = document.getElementById('o'); const log = (t) => { o.textContent += '\n' + t; };
-const of = window.fetch; window.fetch = async (u, o2) => { const url = (u && u.url) || String(u); try { const r = await of(u, o2); log('fetch ' + r.status + ' ' + url.slice(0, 140)); return r; } catch (e) { log('FETCH FAIL ' + url.slice(0, 160) + ' : ' + e.message); throw e; } };
+const HF = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/'; const of = window.fetch; window.fetch = async (u, o2) => { let url = (u && u.url) || String(u); if (url.startsWith(HF)) { url = '/voices/' + url.slice(HF.length); u = url; } try { const r = await of(u, o2); log('fetch ' + r.status + ' ' + url.slice(0, 140)); return r; } catch (e) { log('FETCH FAIL ' + url.slice(0, 160) + ' : ' + e.message); throw e; } };
 try {
   const t0 = performance.now();
   const tts = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm');
