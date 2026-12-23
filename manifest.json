@@ -1,0 +1,31 @@
+{
+  "name": "ChemPulse",
+  "short_name": "ChemPulse",
+  "description": "AI lab chemist: live scanner, safety, lab command",
+  "start_url": "./scanner-main/ChemPulseScanner.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6FAFE",
+  "theme_color": "#002743",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "_about": "ChemPulse lab data. Edit here or from the app (Lab Command > Edit). nextCalibration = YYYY-MM-DD; when set, the app computes days left and the warning colour.",
+  "updated": "",
+  "INSTRUMENTS": {
+    "gc": {
+      "tab": "GC-MS",
+      "nextCalibration": "",
+      "name": "Gas Chromatography (GC-MS 01)",
+      "spec": "FID / He Carrier · 320 °C",
+      "health": "99.6%",
+      "drift": "±0.02% RSD",
+      "service": "Bakeout · 9d",
+      "logs": [
+        {
+          "time": "11:30",
+          "task": "Auto-Tune PFTBA Mass Lock",
+          "status": "PASS"
+        },
+        {
+          "time": "08:00",
+          "task": "Zero-Air Baseline Drift Check",
+          "status": "PASS"
+        }
+      ],
+      "errors": [
+        {
+          "code": "ERR-GC-104",
+          "title": "Carrier Gas Pressure Drop",
+          "fix": "Inspect He cylinder regulator (60 psi) and replace inlet septum."
+        },
+        {
+          "code": "ERR-GC-208",
+          "title": "FID Flame-Out Detected",
+          "fix": "Verify H₂ / Air flow ratio (1:10) and clean igniter glow plug."
+        }
+      ],
+      "manual": {
+        "source": "sop.chempulse.lab/gc-ms-01",
+        "title": "GC-MS 01 Operational Manual (Rev 4.1)",
+        "summary": [
+          "Startup: Purge column with He at 1.2 mL/min for 15 min before ramping oven.",
+          "Conditioning: Bakeout at 320 °C for 30 min after heavy hydrocarbon runs.",
+          "Safety: Confirm hydrogen leak sensor green before igniting FID."
+        ]
+      }
+    },
+    "hplc": {
+      "tab": "HPLC-02",
+      "nextCalibration": "",
+      "name": "HPLC System (HPLC-02)",
+      "spec": "C18 Reverse-Phase · 1.00 mL/min",
+      "health": "96.2%",
+      "drift": "±0.08% RSD",
+      "service": "Pump Seal · 2d",
+      "logs": [
+        {
+          "time": "10:45",
+          "task": "UV Detector 254 nm Wavelength Check",
+          "status": "PASS"
+        },
+        {
+          "time": "07:50",
+          "task": "Flow Rate 1.00 mL/min Verification",
+          "status": "WARN"
+        }
+      ],
+      "errors": [
+        {
+          "code": "ERR-LC-301",
+          "title": "Pump Check-Valve Ripple",
+          "fix": "Purge degasser line with 100% MeOH and sonicate inlet frit."
+        },
+        {
+          "code": "ERR-LC-412",
+          "title": "Column Overpressure (>380 bar)",
+          "fix": "Flush guard column in reverse flow or replace inline 0.2 µm filter."
+        }
+      ],
+      "manual": {
+        "source": "sop.chempulse.lab/hplc-02",
+        "title": "HPLC-02 Operational Manual (Rev 3.8)",
+        "summary": [
+          "Mobile Phase: Degas 0.1% TFA / Acetonitrile via vacuum membrane 10 min.",
+          "Shutdown: Flush buffered salts with 95:5 H₂O:ACN before storing C18 column.",
+          "Maintenance: Replace primary piston seal every 500 run hours."
+        ]
+      }
+    },
+    "sulfur": {
+      "tab": "Sulfur-04",
+      "nextCalibration": "",
+      "name": "Sulfur Analyzer (Sulfur-04)",
+      "spec": "UV-Fluorescence · 1050 °C",
+      "health": "99.8%",
+      "drift": "±0.01 ppm",
+      "service": "Quartz Clean · 16d",
+      "logs": [
+        {
+          "time": "12:05",
+          "task": "5.0 ppm S Standard Curve",
+          "status": "PASS"
+        },
+        {
+          "time": "09:20",
+          "task": "Pyrolysis Furnace 1050 °C Lock",
+          "status": "PASS"
+        }
+      ],
+      "errors": [
+        {
+          "code": "ERR-S-502",
+          "title": "Pyrolysis Furnace Temp Drift",
+          "fix": "Check Type-S thermocouple seating and verify O₂ / Ar carrier balance."
+        },
+        {
+          "code": "ERR-S-610",
+          "title": "UV Lamp Intensity Low",
+          "fix": "Clean optical cell windows with lint-free lens tissue; check PMT gain."
+        }
+      ],
+      "manual": {
+        "source": "sop.chempulse.lab/sulfur-04",
+        "title": "Sulfur-04 Operational Manual (Rev 2.4)",
+        "summary": [
+          "ASTM D5453: Stabilize furnace at 1050 °C ± 5 °C with 140 mL/min O₂ flow.",
+          "Calibration: Run 0.5, 5.0, and 25.0 ppm dibenzothiophene standards daily.",
+          "Safety: Keep exhaust scrubber active during high-sulfur crude injections."
+        ]
+      }
+    }
+  },
+  "DEPARTMENTS": {
+    "analysis": {
+      "role": "Lead Analyst",
+      "title": "Analysis Wing · Bench A",
+      "access": "L3 Sign-Off",
+      "desc": "Stoichiometry verification, peak integration, and ISO 17025 batch release.",
+      "m1Label": "Active Assays",
+      "m1Val": "6 Queued",
+      "m2Label": "RSD Target",
+      "m2Val": "<0.05%",
+      "jumpHref": "#eq-formula",
+      "jumpText": "Equation Module",
+      "actionText": "Approve Assay",
+      "actionDoneText": "Assay Approved"
+    },
+    "storage": {
+      "role": "Inventory Tech",
+      "title": "Chemical Vault · Zone C",
+      "access": "L2 Custody",
+      "desc": "GHS hazard segregation, vented cabinet monitoring, and SDS lot tracking.",
+      "m1Label": "Acid Cabinet",
+      "m1Val": "18.4 °C",
+      "m2Label": "Expiring <30d",
+      "m2Val": "2 Lots",
+      "jumpHref": "#res-pubchem-sub",
+      "jumpText": "Web SDS Sync",
+      "actionText": "Verify Vault",
+      "actionDoneText": "Vault Verified"
+    },
+    "prep": {
+      "role": "Prep Chemist",
+      "title": "Sample Prep · Hood 4",
+      "access": "L2 Bench",
+      "desc": "Molarity dilution staging, ice-bath containment, and pipetting checklists.",
+      "m1Label": "Queued Preps",
+      "m1Val": "4 Batches",
+      "m2Label": "Hood Velocity",
+      "m2Val": "0.52 m/s",
+      "jumpHref": "#cam-compound-title",
+      "jumpText": "Live Pipeline",
+      "actionText": "Start Prep",
+      "actionDoneText": "Prep Active"
+    },
+    "bays": {
+      "role": "Instrument Eng.",
+      "title": "Instrument Bays · 01–04",
+      "access": "L4 Service",
+      "desc": "GC-MS, HPLC-02, and Sulfur-04 uptime, drift checks, and SOP manuals.",
+      "m1Label": "Bays Online",
+      "m1Val": "3 / 3 Ready",
+      "m2Label": "Next Service",
+      "m2Val": "HPLC · 2d",
+      "jumpHref": "#inst-name",
+      "jumpText": "Calibration Bay",
+      "actionText": "Clear Bays",
+      "actionDoneText": "Bays Cleared"
+    }
+  }
+}

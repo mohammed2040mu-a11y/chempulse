@@ -1,0 +1,416 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChemPulse — Competitor Matrix</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'scan-cyan': '#0284C7',
+        'on-scan-cyan': '#131313',
+        'hazard-amber': '#B45309',
+        'on-hazard-amber': '#FFFFFF',
+        'hazard-amber-container': '#FEF3C7',
+        'on-hazard-amber-container': '#78350F',
+        'safe-teal': '#0F766E',
+        'on-safe-teal': '#FFFFFF',
+        'safe-teal-container': '#CCFBF1',
+        'on-safe-teal-container': '#115E59',
+        'light-primary': '#002743',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0A3D62',
+        'light-on-primary-container': '#CFE5FF',
+        'light-secondary': '#515F74',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D5E3FC',
+        'light-on-secondary-container': '#233144',
+        'light-tertiary': '#944A00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDCC5',
+        'light-on-tertiary-container': '#4F2500',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F6FAFE',
+        'light-on-background': '#171C1F',
+        'light-surface': '#F6FAFE',
+        'light-surface-dim': '#D6DADE',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F4F8',
+        'light-surface-container': '#EAEEF2',
+        'light-surface-container-high': '#E4E9ED',
+        'light-surface-container-highest': '#DFE3E7',
+        'light-on-surface': '#171C1F',
+        'light-surface-variant': '#DEE3EB',
+        'light-on-surface-variant': '#42474E',
+        'light-outline': '#72777F',
+        'light-outline-variant': '#C2C7CF',
+        'light-inverse-surface': '#171C1F',
+        'light-inverse-on-surface': '#EDF1F5',
+        'light-inverse-primary': '#A2CAF7',
+        'dark-primary': '#A2CAF7',
+        'dark-on-primary': '#003355',
+        'dark-primary-container': '#0A3D62',
+        'dark-on-primary-container': '#CFE5FF',
+        'dark-secondary': '#B9C7DF',
+        'dark-on-secondary': '#233144',
+        'dark-secondary-container': '#3C4A5E',
+        'dark-on-secondary-container': '#D5E3FC',
+        'dark-tertiary': '#FFB783',
+        'dark-on-tertiary': '#4F2500',
+        'dark-tertiary-container': '#5E2D00',
+        'dark-on-tertiary-container': '#FFDCC5',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1417',
+        'dark-on-background': '#DFE3E7',
+        'dark-surface': '#0F1417',
+        'dark-surface-dim': '#0A0F12',
+        'dark-surface-bright': '#353A3D',
+        'dark-surface-container-lowest': '#0A0F12',
+        'dark-surface-container-low': '#171C1F',
+        'dark-surface-container': '#1B2023',
+        'dark-surface-container-high': '#262B2E',
+        'dark-surface-container-highest': '#313539',
+        'dark-on-surface': '#DFE3E7',
+        'dark-surface-variant': '#42474E',
+        'dark-on-surface-variant': '#C2C7CF',
+        'dark-outline': '#8C9199',
+        'dark-outline-variant': '#42474E',
+        'dark-inverse-surface': '#DFE3E7',
+        'dark-inverse-on-surface': '#171C1F',
+        'dark-inverse-primary': '#386188',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased m-0 p-0">
+  <section aria-label="ChemPulse vs Legacy Tools Capability Matrix" class="w-full rounded-md overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant flex flex-col">
+    <!-- Tactical Radar Header -->
+    <header class="relative overflow-hidden bg-light-primary text-light-on-primary p-gutter-xl flex items-center justify-between gap-gutter-lg border-b border-light-primary-container">
+      <!-- Subtle Tactical Radar SVG Reticle -->
+      <svg aria-hidden="true" viewBox="0 0 220 220" class="absolute -right-8 -top-10 w-56 h-56 pointer-events-none opacity-25">
+        <circle cx="110" cy="110" r="96" fill="none" stroke="currentColor" stroke-width="1" class="text-scan-cyan" stroke-dasharray="4 4"></circle>
+        <circle cx="110" cy="110" r="68" fill="none" stroke="currentColor" stroke-width="1" class="text-light-inverse-primary"></circle>
+        <circle cx="110" cy="110" r="40" fill="none" stroke="currentColor" stroke-width="1.5" class="text-scan-cyan"></circle>
+        <line x1="110" y1="6" x2="110" y2="214" stroke="currentColor" stroke-width="1" class="text-light-inverse-primary"></line>
+        <line x1="6" y1="110" x2="214" y2="110" stroke="currentColor" stroke-width="1" class="text-light-inverse-primary"></line>
+        <polygon points="110,110 176,44 198,84" fill="currentColor" class="text-scan-cyan opacity-30"></polygon>
+        <circle cx="152" cy="68" r="4" fill="currentColor" class="text-scan-cyan"></circle>
+      </svg>
+
+      <div class="relative z-10 flex flex-col gap-gutter-xs min-w-0">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-scan-cyan text-on-scan-cyan">
+            <span class="material-symbols-outlined text-label-sm" aria-hidden="true">radar</span>
+            <span class="font-label text-label-sm uppercase" data-design-text-token="label-sm">Live-Camera Wedge</span>
+          </span>
+          <span class="font-mono text-mono-sm text-light-on-primary-container tabular-nums" data-design-text-token="mono-sm">SUB-SECOND BENCH TRIAGE</span>
+        </div>
+        <h2 class="font-headline text-headline-lg text-light-on-primary" data-design-text-token="headline-lg">Competitive Capability Matrix</h2>
+        <p class="font-body text-body-md text-light-on-primary-container max-w-prose" data-design-text-token="body-md">
+          Real-time optical formula parsing and instant GHS overlays vs. legacy manual-search and static-PDF tools.
+        </p>
+      </div>
+
+      <!-- Filter Controls -->
+      <div role="tablist" aria-label="Matrix view filter" class="relative z-10 flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-primary-container shrink-0">
+        <button type="button" role="tab" data-filter="all" aria-selected="true" class="matrix-filter min-h-[36px] px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-scan-cyan transition-colors duration-state-change ease-state-change">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">All</span>
+        </button>
+        <button type="button" role="tab" data-filter="camera" aria-selected="false" class="matrix-filter min-h-[36px] px-gutter-md py-gutter-xs rounded-sm text-light-on-primary-container hover:text-light-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-scan-cyan transition-colors duration-state-change ease-state-change">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Camera Edge</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- High-Contrast Matrix Table -->
+    <div class="p-gutter-lg bg-light-surface-container-low overflow-x-auto">
+      <div class="grid grid-cols-[1.25fr_1.35fr_1fr_1fr_1fr_1fr] gap-gutter-xs min-w-[680px] items-stretch">
+
+        <!-- Column Headers -->
+        <div class="p-gutter-md rounded bg-light-surface-container flex flex-col justify-end">
+          <span class="font-label text-label-sm uppercase text-light-on-surface-variant" data-design-text-token="label-sm">Lab Capability</span>
+        </div>
+
+        <!-- Spotlight Column Header: ChemPulse -->
+        <div class="p-gutter-md rounded bg-light-inverse-surface text-light-inverse-on-surface border-2 border-scan-cyan flex flex-col justify-between gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="font-headline text-title-md text-light-inverse-on-surface" data-design-text-token="title-md">ChemPulse</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-scan-cyan shrink-0" aria-hidden="true"></span>
+          </div>
+          <span class="font-mono text-mono-sm text-scan-cyan" data-design-text-token="mono-sm">AI Live Lens</span>
+        </div>
+
+        <!-- Legacy Competitors -->
+        <div class="p-gutter-md rounded bg-light-surface-container border border-light-outline-variant flex flex-col justify-between gap-gutter-xs">
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">EMS.GHS-SDS</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">CAS Lookup</span>
+        </div>
+
+        <div class="p-gutter-md rounded bg-light-surface-container border border-light-outline-variant flex flex-col justify-between gap-gutter-xs">
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">ChemTracker</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">Barcode Cache</span>
+        </div>
+
+        <div class="p-gutter-md rounded bg-light-surface-container border border-light-outline-variant flex flex-col justify-between gap-gutter-xs">
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Chem Scan</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">Static Photo</span>
+        </div>
+
+        <div class="p-gutter-md rounded bg-light-surface-container border border-light-outline-variant flex flex-col justify-between gap-gutter-xs">
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">SDS Manager</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">PDF Library</span>
+        </div>
+
+        <!-- Row 1: Live Camera Formula Parsing (Camera Edge) -->
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-center gap-gutter-xs">
+          <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Live Camera Formula Lock</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Zero-typing optical recognition</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-inverse-surface text-light-inverse-on-surface border-x-2 border-scan-cyan flex flex-col justify-center gap-gutter-xs">
+          <div class="flex items-center gap-gutter-xs text-scan-cyan">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">center_focus_strong</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Real-Time HUD</span>
+          </div>
+          <span class="font-mono text-mono-sm text-light-inverse-primary tabular-nums" data-design-text-token="mono-sm">99.4% lock &lt;0.4s</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-light-error shrink-0" aria-hidden="true">close</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Manual CAS entry</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-hazard-amber shrink-0" aria-hidden="true">qr_code_2</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Barcode only</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-hazard-amber shrink-0" aria-hidden="true">photo_camera</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Static snap</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-light-error shrink-0" aria-hidden="true">close</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Text search</span>
+        </div>
+
+        <!-- Row 2: Handwritten & Glassware (Camera Edge) -->
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-center gap-gutter-xs">
+          <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Handwritten &amp; Glassware</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Whiteboard &amp; beaker labels</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-inverse-surface text-light-inverse-on-surface border-x-2 border-scan-cyan flex flex-col justify-center gap-gutter-xs">
+          <div class="flex items-center gap-gutter-xs text-scan-cyan">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Instant OCR</span>
+          </div>
+          <span class="font-mono text-mono-sm text-light-inverse-primary" data-design-text-token="mono-sm">Printed + script</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-light-error shrink-0" aria-hidden="true">close</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Unsupported</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-light-error shrink-0" aria-hidden="true">close</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Requires tag</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-light-error shrink-0" aria-hidden="true">close</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Printed only</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-light-error shrink-0" aria-hidden="true">close</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Unsupported</span>
+        </div>
+
+        <!-- Row 3: Interactive PPE & Hazard Triage (Camera Edge) -->
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-center gap-gutter-xs">
+          <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Live PPE &amp; Hazard HUD</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sub-second signal &amp; spill steps</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-inverse-surface text-light-inverse-on-surface border-x-2 border-scan-cyan flex flex-col justify-center gap-gutter-xs">
+          <div class="flex items-center gap-gutter-xs text-scan-cyan">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified_user</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Active Overlay</span>
+          </div>
+          <span class="font-mono text-mono-sm text-light-inverse-primary" data-design-text-token="mono-sm">DANGER + PPE</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-hazard-amber shrink-0" aria-hidden="true">description</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Static sheet</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-hazard-amber shrink-0" aria-hidden="true">description</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Inventory log</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-hazard-amber shrink-0" aria-hidden="true">description</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Post-capture</span>
+        </div>
+        <div data-row-type="camera" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-hazard-amber shrink-0" aria-hidden="true">picture_as_pdf</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">PDF binder</span>
+        </div>
+
+        <!-- Row 4: Offline SDS Cache (Table Stakes) -->
+        <div data-row-type="stakes" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-center gap-gutter-xs">
+          <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Offline SDS Cache</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Bench reliability without Wi-Fi</span>
+        </div>
+        <div data-row-type="stakes" class="matrix-row-cell p-gutter-md rounded bg-light-inverse-surface text-light-inverse-on-surface border-x-2 border-b-2 border-scan-cyan flex flex-col justify-center gap-gutter-xs">
+          <div class="flex items-center gap-gutter-xs text-scan-cyan">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">offline_pin</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Instant Sync</span>
+          </div>
+          <span class="font-mono text-mono-sm text-light-inverse-primary" data-design-text-token="mono-sm">Bench-cached</span>
+        </div>
+        <div data-row-type="stakes" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-safe-teal">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">check_circle</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Supported</span>
+        </div>
+        <div data-row-type="stakes" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-safe-teal">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">check_circle</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Supported</span>
+        </div>
+        <div data-row-type="stakes" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md text-hazard-amber shrink-0" aria-hidden="true">wifi</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Cloud-first</span>
+        </div>
+        <div data-row-type="stakes" class="matrix-row-cell p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-xs text-safe-teal">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">check_circle</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">Supported</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Tactical Summary Footer -->
+    <footer class="px-gutter-lg py-gutter-md bg-light-surface-container-lowest border-t border-light-outline-variant flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-2.5 h-2.5 rounded-full bg-scan-cyan shrink-0" aria-hidden="true"></span>
+        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+          Spotlighted column indicates ChemPulse live-camera bench advantage.
+        </span>
+      </div>
+      <span class="font-mono text-mono-sm text-light-primary shrink-0" data-design-text-token="mono-sm">4 / 4 BENCH-READY</span>
+    </footer>
+  </section>
+
+  <script>
+    (function () {
+      const filters = document.querySelectorAll('.matrix-filter');
+      const cells = document.querySelectorAll('.matrix-row-cell');
+
+      filters.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.filter;
+          filters.forEach(b => {
+            const active = b.dataset.filter === mode;
+            b.setAttribute('aria-selected', String(active));
+            b.className = active
+              ? 'matrix-filter min-h-[36px] px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-scan-cyan transition-colors duration-state-change ease-state-change'
+              : 'matrix-filter min-h-[36px] px-gutter-md py-gutter-xs rounded-sm text-light-on-primary-container hover:text-light-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-scan-cyan transition-colors duration-state-change ease-state-change';
+          });
+
+          cells.forEach(cell => {
+            if (mode === 'all') {
+              cell.hidden = false;
+            } else {
+              cell.hidden = cell.dataset.rowType !== 'camera';
+            }
+          });
+        });
+      });
+    })();
+  </script>
+
+
+<script src="../js/config.js"></script>
+<script src="../js/core.js"></script>
+</body></html>

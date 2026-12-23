@@ -1,0 +1,7 @@
+{
+  "name": "chempulse",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@netlify/blobs": "^8.1.0" }
+}
