@@ -85,7 +85,10 @@ function pickVoice(arabic) {
   try {
     const vs = speechSynthesis.getVoices() || [];
     const want = arabic ? /^ar/i : /^en/i;
-    return vs.find(v => want.test(v.lang) && v.localService) || vs.find(v => want.test(v.lang)) || null;
+    const mine = vs.filter(v => want.test(v.lang));
+    // prefer the natural-sounding voices the phone offers (Enhanced / Premium / Siri / Neural), then any local one
+    const good = /premium|enhanced|siri|neural|natural|wavenet|online/i;
+    return mine.find(v => good.test(v.name) && v.localService) || mine.find(v => good.test(v.name)) || mine.find(v => v.localService) || mine[0] || null;
   } catch (e) { return null; }
 }
 if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch (e) {} }
