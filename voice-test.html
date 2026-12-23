@@ -9,6 +9,8 @@ pre{white-space:pre-wrap;background:#fff;border:1px solid #ccd;border-radius:10p
 <button id="b1">١) صوت الجوال · إنجليزي</button>
 <button id="b2">٢) صوت الجوال · عربي</button>
 <button id="b3">٣) ملف صوتي (نغمة قصيرة)</button>
+<button id="b5">٥) نطق متأخر ثانيتين (بدون تهيئة)</button>
+<button id="b6">٦) نطق متأخر ثانيتين (مع تهيئة صامتة)</button>
 <button id="b4">٤) الصوت المخزّن في التطبيق · عربي</button>
 <pre id="o"></pre>
 <script type="module">
@@ -27,6 +29,12 @@ function say(text, lang, tag) {
 }
 document.getElementById('b1').onclick = () => say('Hello, this is ChemPulse.', 'en-US', 'phone EN');
 document.getElementById('b2').onclick = () => say('مرحبا، أنا الدكتور نوفا.', 'ar-SA', 'phone AR');
+document.getElementById('b5').onclick = () => { log('delayed (no primer): waiting 2 s…'); setTimeout(() => say('مرحبا، هذا نطق متأخر.', 'ar-SA', 'delayed no-primer'), 2000); };
+document.getElementById('b6').onclick = () => {
+  const p = new SpeechSynthesisUtterance('ok'); p.volume = 0; p.rate = 2; p.lang = 'en-US'; speechSynthesis.speak(p);
+  log('delayed (primer): waiting 2 s…'); setTimeout(() => { const u = new SpeechSynthesisUtterance('مرحبا، هذا نطق متأخر مع تهيئة.'); u.lang = 'ar-SA';
+    const t0 = Date.now(); u.onstart = () => log('delayed primer: started after ' + (Date.now() - t0) + ' ms'); u.onend = () => log('delayed primer: ended OK'); u.onerror = (e) => log('delayed primer: ERROR ' + e.error);
+    speechSynthesis.speak(u); setTimeout(() => { if (!speechSynthesis.speaking) log('delayed primer: not speaking after 4 s'); }, 4000); }, 2000); };
 document.getElementById('b3').onclick = () => {
   const sr = 22050, n = sr * 0.6, b = new ArrayBuffer(44 + n * 2), d = new DataView(b);
   const w = (p, s) => [...s].forEach((c, i) => d.setUint8(p + i, c.charCodeAt(0)));
