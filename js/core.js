@@ -162,7 +162,8 @@ async function sayNatural(text, arabic) {
   const make = (t) => { const k = id + '|' + t, p = NV.pre.get(k); if (p) { NV.pre.delete(k); return p; } return tts.predict({ text: t, voiceId: id }); };
   let next = parts.length ? make(parts[0]) : null;   // make the next sentence while this one plays
   for (let i = 0; i < parts.length; i++) {
-    const wav = await next; if (NV.stop) return 'stopped';
+    const wav = await Promise.race([next, new Promise((_, rej) => setTimeout(() => rej(new Error('too slow on this phone')), 9000))]);
+    if (NV.stop) return 'stopped';
     next = i + 1 < parts.length ? make(parts[i + 1]) : null;
     const r = await nvPlay(wav); if (NV.stop) return 'stopped'; if (r !== 'ok') return r;
   }
@@ -188,7 +189,8 @@ async function sayAny(text, arabic) {
   }
   if (NV.on) {
     try { const r = await sayNatural(text, arabic); if (r === 'ok' || r === 'stopped') { lastVoiceErr = ''; return r; } lastVoiceErr = 'in-app voice: ' + r; }
-    catch (e) { lastVoiceErr = 'in-app voice: ' + String(e && e.message || e).slice(0, 60); }
+    catch (e) { lastVoiceErr = 'in-app voice: ' + String(e && e.message || e).slice(0, 60); NV.failed = true; }
+    if (NV.failed) NV.on = false;   // fall back to the phone voice for the rest of this visit
   }
   let r = await sayBrowser(text, arabic);
   if (r !== 'ok' && r !== 'no-voice' && r !== 'stopped') { await new Promise(x => setTimeout(x, 500)); r = await sayBrowser(text, arabic); }   // one retry
@@ -248,7 +250,7 @@ function makeSpeaker() {
       if (!sp.started) { sp.started = true; if (st.convo) { st.pausedForSpeech = true; heading(isAr() ? 'يتكلم… اضغط الميكروفون للمقاطعة' : 'Speaking… tap the mic to interrupt'); micUi(); await pauseMic(); } }
       if (sp.stopped) return;
       const r = await sayAny(t, ar); if (r === 'stopped') sp.stopped = true;
-      else if (r !== 'ok' && st.convo && $('cp-thread')) { st.history.push({ role: 'sys', text: 'No sound: ' + lastVoiceErr }); renderThread(); }
+      else if (r !== 'ok' && $('cp-thread') && !sp.warned) { sp.warned = true; st.history.push({ role: 'sys', text: 'No sound: ' + (lastVoiceErr || r) }); renderThread(); }
     });
   };
   sp.end = () => sp.chain.then(() => {
