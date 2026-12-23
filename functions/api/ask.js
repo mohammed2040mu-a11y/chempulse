@@ -107,7 +107,7 @@ export async function onRequestPost({ request, env }) {
   const origin = new URL(request.url).origin;
   const sources = [];
   const addSource = (title, url) => { if (!sources.some(s => s.url === url)) sources.push({ title, url }); };
-  const model = (body._test && body._model) || env.AI_MODEL || DEFAULT_MODEL;
+  const model = env.AI_MODEL || DEFAULT_MODEL;
   const NOTHINK = { chat_template_kwargs: { enable_thinking: false } };   // answer straight away, no hidden reasoning
   const messages = [{ role: 'system', content: SYSTEM }, ...convo];
   const T0 = Date.now(), timing = [];
