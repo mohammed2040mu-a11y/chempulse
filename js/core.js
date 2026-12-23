@@ -497,7 +497,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const isAr = () => !!(SP && SP.isArabic);
 
 function scannerInit() {
-  const img = document.querySelector('img[data-cp-photo]');
+  const img = document.querySelector('img[data-cp-photo]') || document.querySelector('#voice-assistant-panel ~ section img, img[alt^="Live laboratory camera feed"]');
   const box = img && img.parentElement;
   // live camera layer over the Stitch photo (photo stays as fallback)
   if (box) {
