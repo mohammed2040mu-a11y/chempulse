@@ -14,7 +14,7 @@ const ls = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 // saved values override the defaults only when they are not empty (an empty box keeps the built-in connection)
-const CFG = Object.assign({}, window.CP_CONFIG || {}, Object.fromEntries(Object.entries(ls.get('cp-settings', {})).filter(([k, v]) => v !== '' && v != null)));
+const CFG = Object.assign({}, window.CP_CONFIG || {}, Object.fromEntries(Object.entries(ls.get('cp-settings', {})).filter(([k, v]) => v !== '' && v != null && !/netlify/i.test(String(v)))));
 const SP = {                                     // read-only view of what the Stitch page shows (no hooks into its code)
   get activeReagent() { const c = document.querySelector('.reagent-chip.bg-light-primary'); return c ? c.dataset.reagent : 'h2so4'; },
   get activeTarget() { const t = document.querySelector('.target-tab[aria-selected="true"]'); return t ? t.dataset.targetKey : 'h2so4'; },
@@ -432,7 +432,7 @@ function openSettings() {
   const st = [['AI', env.aiMode === 'claude' ? 'Claude (in claude.ai)' : env.aiMode === 'server' ? 'server ' + CFG.aiEndpoint : 'not connected'],
     ['Voice', env.dict ? 'Claude dictation' : (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Browser speech' : 'not available'],
     ['Voice out', env.tts ? 'Claude voice' + (lastVoiceErr ? ' (' + lastVoiceErr + ')' : '') : 'device voice' + (lastVoiceErr ? ' (' + lastVoiceErr + ')' : '')],
-    ['Chat', env.chatMode === 'db' ? 'Claude shared data' : env.chatMode === 'server' ? 'Netlify Blobs' : 'demo only'],
+    ['Chat', env.chatMode === 'db' ? 'Claude shared data' : env.chatMode === 'server' ? 'server' : 'demo only'],
     ['PubChem', env.pubchem === 'blocked' ? 'deployed app only' : env.pubchem === 'unknown' ? 'not used yet' : env.pubchem],
     ['Telemetry', CFG.telemetryUrl ? 'connected' : 'simulated values'],
     ['In-app voice', NV.on ? 'on (stored on this device)' : 'off (phone voice)']];
@@ -658,6 +658,12 @@ async function livePubChem(q, cid) {
 const SILENCE_MS = 900;
 let vbuf = '', vpartial = '', vtimer = null, rec = null;
 function voiceInit() {
+  // Stitch's "Speak with the AI Chemist" panel has no microphone of its own: tapping it opens Dr. Nova and starts listening
+  const panel = $('voice-assistant-panel');
+  if (panel) {
+    panel.style.cursor = 'pointer';
+    panel.addEventListener('click', (e) => { if (e.target.closest('button,a')) return; openChemist(); if (!st.convo) micToggle(); });
+  }
   if (env.dict) {
     env.dict.onPartial(({ text }) => heard(text, false));
     env.dict.onFinal(({ text }) => heard(text, true));
