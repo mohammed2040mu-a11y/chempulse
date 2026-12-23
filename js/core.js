@@ -73,6 +73,22 @@ function speakBrowser(text, arabic, onStart) {
 try { localStorage.removeItem('cp-convo-voice'); } catch (e) {}
 // On phones the speaker stays silent while the microphone records, so during a conversation the mic
 // pauses while ChemPulse talks, then reopens. Tap the mic while it talks to interrupt.
+// Phones (iPhone Safari especially) only allow speech that was first started by a tap.
+// The first tap anywhere on the page plays an empty utterance so later answers can be spoken.
+let voiceUnlocked = false;
+function unlockVoice() {
+  if (voiceUnlocked || !('speechSynthesis' in window)) return;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); voiceUnlocked = true; } catch (e) {}
+}
+['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, unlockVoice, { capture: true, passive: true }));
+function pickVoice(arabic) {
+  try {
+    const vs = speechSynthesis.getVoices() || [];
+    const want = arabic ? /^ar/i : /^en/i;
+    return vs.find(v => want.test(v.lang) && v.localService) || vs.find(v => want.test(v.lang)) || null;
+  } catch (e) { return null; }
+}
+if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch (e) {} }
 let lastVoiceErr = '';
 function sayBrowser(text, arabic) {
   return new Promise((res) => {
@@ -80,10 +96,12 @@ function sayBrowser(text, arabic) {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text)); u.lang = arabic ? 'ar-SA' : 'en-US';
     u.rate = 1.05;   // same voice settings as the Stitch design (device default voice)
+    const v = pickVoice(arabic); if (v) u.voice = v;
     const cap = setTimeout(() => res('timeout'), Math.min(60000, 4000 + String(text).length * 90));
     u.onend = () => { clearTimeout(cap); res('ok'); };
     u.onerror = (e) => { clearTimeout(cap); res('err:' + (e.error || '')); };
     speechSynthesis.speak(u);
+    if (speechSynthesis.paused) speechSynthesis.resume();
   });
 }
 async function sayAny(text, arabic) {
