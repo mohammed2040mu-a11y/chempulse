@@ -1,10 +1,10 @@
 // ChemPulse AI (Dr. Nova) on Cloudflare Pages: free Workers AI (no card, daily free allowance).
 // Needs a Workers AI binding named AI (Pages project > Settings > Bindings > Workers AI).
 // Optional env var AI_MODEL to pick another Workers AI text model.
-const DEFAULT_MODEL = '@cf/zai-org/glm-4.7-flash';
-const FALLBACK_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';   // fast, clean Arabic; GLM was slower and garbled Arabic
+const FALLBACK_MODEL = '@cf/zai-org/glm-4.7-flash';
 const SYSTEM = `You are Dr. Nova, the ChemPulse AI chemist for laboratory and refinery staff.
-Ground every factual answer in the tools:
+Ground every factual answer in the tools. You MUST call pubchem_lookup before stating any hazard, property or value of a named chemical, and you may only write "according to PubChem" after pubchem_lookup returned data in this conversation:
 - Any question about a specific chemical's identity, formula, molar mass or hazards: call pubchem_lookup first and base the answer on what it returns. Say "according to PubChem".
 - Any question about instruments, calibration dates, service, departments or lab status: call lab_data and answer only from it.
 - Dilutions: call calc_dilution.
