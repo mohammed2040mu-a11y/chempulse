@@ -83,20 +83,24 @@ export async function onRequestPost({ request, env }) {
   const addSource = (title, url) => { if (!sources.some(s => s.url === url)) sources.push({ title, url }); };
   const model = env.AI_MODEL || DEFAULT_MODEL;
   const messages = [{ role: 'system', content: SYSTEM }, ...convo];
+  const T0 = Date.now(), timing = [];
   try {
     for (let round = 0; round < 4; round++) {
+      const t1 = Date.now();
       const res = await env.AI.run(model, { messages, tools: OA_TOOLS, max_tokens: 600 });
+      timing.push('ai' + round + ':' + (Date.now() - t1));
       const out = readOut(res);
-      if (!out.calls.length) return json({ text: out.text || 'Sorry, no answer.', sources, model });
+      if (!out.calls.length) return json({ text: out.text || 'Sorry, no answer.', sources, model, ms: Date.now() - T0, timing });
       messages.push({ role: 'assistant', content: out.text || '', tool_calls: out.calls.map(c => ({ id: c.id, type: 'function', function: { name: c.name, arguments: typeof c.args === 'string' ? c.args : JSON.stringify(c.args || {}) } })) });
       for (const c of out.calls) {
-        const input = parseArgs(c.args); let r;
+        const input = parseArgs(c.args); let r; const t2 = Date.now();
         try {
           if (c.name === 'pubchem_lookup') { r = await pubchem(String(input.query || '')); if (r.found) addSource(`PubChem · ${r.title} (CID ${r.cid})`, r.url); }
           else if (c.name === 'lab_data') { r = await labData(origin); if (r.found) addSource('ChemPulse lab data', origin + '/chem-dashboard/ChemPulseDashboard.html'); }
           else if (c.name === 'calc_dilution') r = dilution(input);
           else r = { error: 'unknown tool' };
         } catch (e) { r = { error: String(e.message || e).slice(0, 200) }; }
+        timing.push(c.name + ':' + (Date.now() - t2));
         messages.push({ role: 'tool', tool_call_id: c.id, name: c.name, content: JSON.stringify(r) });
       }
     }
