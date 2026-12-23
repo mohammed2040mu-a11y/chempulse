@@ -124,7 +124,7 @@ function sayBrowser(text, arabic) {
 // ---------- in-app natural voice (Piper neural voices, stored on the device) ----------
 // Downloaded once (Arabic ~63 MB, English ~63 MB) and kept in the browser's private storage,
 // then spoken offline with no account. Files come through this site's /voices/ path.
-const NV = { on: ls.get('cp-natural-voice', false), mod: null, audio: null, stop: false,
+const NV = { on: ls.get('cp-natural-voice', false), mod: null, audio: null, stop: false, pre: new Map(),
   ids: { ar: 'ar_JO-kareem-medium', en: 'en_US-hfc_female-medium' } };
 const HF_VOICES = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
 (function routeVoiceFiles() {
@@ -150,14 +150,20 @@ function nvPlay(blob) {
     a.src = url; a.play().catch(e => done('err:' + (e && e.name || 'play')));
   });
 }
+// start making a sentence's sound early (while the previous one is still playing)
+function nvPrefetch(text, arabic) {
+  if (!NV.on || !NV.mod) return; const id = arabic ? NV.ids.ar : NV.ids.en, t = String(text).trim(); if (!t) return;
+  const k = id + '|' + t; if (!NV.pre.has(k)) NV.pre.set(k, NV.mod.predict({ text: t, voiceId: id }));
+}
 async function sayNatural(text, arabic) {
   const tts = await nvLib(); NV.stop = false;
   const id = arabic ? NV.ids.ar : NV.ids.en;
   const parts = (String(text).replace(/\s+/g, ' ').match(/[^.!?؟\n]+[.!?؟]?/g) || [String(text)]).map(x => x.trim()).filter(Boolean);
-  let next = parts.length ? tts.predict({ text: parts[0], voiceId: id }) : null;   // make the next sentence while this one plays
+  const make = (t) => { const k = id + '|' + t, p = NV.pre.get(k); if (p) { NV.pre.delete(k); return p; } return tts.predict({ text: t, voiceId: id }); };
+  let next = parts.length ? make(parts[0]) : null;   // make the next sentence while this one plays
   for (let i = 0; i < parts.length; i++) {
     const wav = await next; if (NV.stop) return 'stopped';
-    next = i + 1 < parts.length ? tts.predict({ text: parts[i + 1], voiceId: id }) : null;
+    next = i + 1 < parts.length ? make(parts[i + 1]) : null;
     const r = await nvPlay(wav); if (NV.stop) return 'stopped'; if (r !== 'ok') return r;
   }
   return 'ok';
@@ -229,7 +235,31 @@ function speak(text, arabic) {
   }
   return false;   // Stitch's own device-voice code speaks instead
 }
+// speaks an answer sentence by sentence while it is still arriving
+let curSpeaker = null;
+function makeSpeaker() {
+  const sp = { n: 0, stopped: false, started: false, chain: Promise.resolve() };
+  sp.push = (t) => {
+    t = String(t || '').trim(); if (!t || sp.stopped) return; sp.n++;
+    const ar = /[\u0600-\u06FF]/.test(t); nvPrefetch(t, ar);
+    speaking = true; spokenText = (spokenText + ' ' + t).trim();
+    sp.chain = sp.chain.then(async () => {
+      if (sp.stopped) return;
+      if (!sp.started) { sp.started = true; if (st.convo) { st.pausedForSpeech = true; heading(isAr() ? 'يتكلم… اضغط الميكروفون للمقاطعة' : 'Speaking… tap the mic to interrupt'); micUi(); await pauseMic(); } }
+      if (sp.stopped) return;
+      const r = await sayAny(t, ar); if (r === 'stopped') sp.stopped = true;
+      else if (r !== 'ok' && st.convo && $('cp-thread')) { st.history.push({ role: 'sys', text: 'No sound: ' + lastVoiceErr }); renderThread(); }
+    });
+  };
+  sp.end = () => sp.chain.then(() => {
+    if (curSpeaker === sp) curSpeaker = null;
+    speaking = false; echoUntil = Date.now() + 1500;
+    if (st.convo && st.pausedForSpeech && !sp.stopped) resumeMic();
+  });
+  curSpeaker = sp; return sp;
+}
 function stopSpeaking() {
+  if (curSpeaker) curSpeaker.stopped = true;
   try { env.tts && env.tts.stop(); } catch (e) {}
   NV.stop = true; try { NV.audio && NV.audio.pause(); } catch (e) {}
   if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -239,14 +269,33 @@ function stopSpeaking() {
 // ---------- AI ----------
 const aiReady = () => env.aiMode !== 'none';
 let lastSources = [];
-async function aiCall(messages, onText, tools, signal) {
+async function aiCall(messages, onText, tools, signal, onSentence) {
   lastSources = [];
   if (env.aiMode === 'claude') {
     const r = await env.ai(messages, { modelTier: 'default', cache: false, tools, signal, onText: ({ text }) => onText && onText(text) });
     return r.text;
   }
   if (env.aiMode === 'server') {
-    const r = await fetch(CFG.aiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages }), signal });
+    const r = await fetch(CFG.aiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages, stream: true }), signal });
+    if (r.ok && /ndjson/.test(r.headers.get('content-type') || '') && r.body) {
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '', pend = '';
+      const flush = (all) => {   // hand on whole sentences (a full stop, ? or ! followed by a space)
+        let k; while ((k = pend.search(/[.!?؟\n](?=\s)/)) >= 0) { const sen = pend.slice(0, k + 1); pend = pend.slice(k + 1).replace(/^\s+/, ''); onSentence && onSentence(sen); }
+        if (all && pend.trim()) { onSentence && onSentence(pend); pend = ''; }
+      };
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let k; while ((k = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, k); buf = buf.slice(k + 1); if (!line.trim()) continue;
+          let j; try { j = JSON.parse(line); } catch (e) { continue; }
+          if (j.t) { full += j.t; pend += j.t; onText && onText(full); flush(false); }
+          if (j.done) lastSources = Array.isArray(j.sources) ? j.sources : [];
+          if (j.error && !full) throw { code: 'server', message: j.error };
+        }
+      }
+      flush(true); return full.trim();
+    }
     if (r.status === 429) throw { code: 'rate_limited' };
     if (!r.ok) { let m = ''; try { m = (await r.json()).error || ''; } catch (e) {} throw { code: 'server', message: m || ('AI server ' + r.status) }; }
     const j = await r.json(); lastSources = Array.isArray(j.sources) ? j.sources : []; onText && onText(j.text); return j.text;
@@ -602,7 +651,7 @@ async function livePubChem(q, cid) {
 // ---------- voice: continuous conversation ----------
 // Tap the mic once: it keeps listening. Each pause sends what you said.
 // Speak while it is answering and it stops talking and takes your new question.
-const SILENCE_MS = 1300;
+const SILENCE_MS = 900;
 let vbuf = '', vpartial = '', vtimer = null, rec = null;
 function voiceInit() {
   const panel = $('voice-assistant-panel');
@@ -813,12 +862,16 @@ async function chemistAsk(q) {
   try {
     if (aiAbort) aiAbort.abort();
     const ctl = new AbortController(); aiAbort = ctl; m._ctl = ctl;
-    m.text = await aiCall(turns, (t) => { if (aiAbort === ctl) { m.text = t; renderThread(); } }, env.aiMode === 'claude' ? [...GROUND_TOOLS, ...DILUTE_TOOL] : undefined, ctl.signal);
+    const sp = env.aiMode === 'server' ? makeSpeaker() : null;
+    m.text = await aiCall(turns, (t) => { if (aiAbort === ctl) { m.text = t; renderThread(); } }, env.aiMode === 'claude' ? [...GROUND_TOOLS, ...DILUTE_TOOL] : undefined, ctl.signal,
+      sp ? (sen) => { if (aiAbort === ctl) sp.push(sen); } : undefined);
     m.sources = lastSources.slice();
     const pcSrc = m.sources.find(x => /pubchem/i.test(x.url)); if (pcSrc) st.lastPc = pcSrc;
     if (aiAbort !== ctl) return;                     // interrupted by a newer question
     aiAbort = null;
     renderThread(); logAdd('AI chemist: "' + q.slice(0, 60) + '"', 'ai');
+    if (sp && sp.n) { sp.end(); return; }          // already spoken sentence by sentence
+    if (sp) { if (curSpeaker === sp) curSpeaker = null; }
     if (!speak(m.text)) sayBrowser(m.text, /[\u0600-\u06FF]/.test(m.text));
   } catch (e) {
     if (m._ctl && m._ctl.signal.aborted) { m.role = 'sys'; m.text = '(interrupted)'; renderThread(); return; }

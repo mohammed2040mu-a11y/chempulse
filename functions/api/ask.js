@@ -9,7 +9,7 @@ Ground every factual answer in the tools:
 - Any question about instruments, calibration dates, service, departments or lab status: call lab_data and answer only from it.
 - Dilutions: call calc_dilution.
 If a tool returns nothing useful, say so plainly and point to the supplier SDS; never invent values, limits or readings.
-Answer in the language of the question, 2 to 5 short sentences, plain text, no markdown (it is read aloud).
+Answer in the language of the question in 1 to 3 short sentences (under 60 words), plain text, no lists, no markdown (it is read aloud). Arabic answers in clear Modern Standard Arabic.
 Never give procedures for dangerous mixtures, toxic gases or uncontrolled reactions. In an emergency the first line is: eyewash/shower or alarm, call emergency services and the supervisor.`;
 
 const TOOLS = [
@@ -71,6 +71,32 @@ function readOut(r) {
 }
 const parseArgs = a => { if (a && typeof a === 'object') return a; try { return JSON.parse(a || '{}'); } catch (e) { return {}; } };
 
+
+function ndjson(items) { return new Response(items.map(x => JSON.stringify(x)).join('\n') + '\n', { headers: { ...cors, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' } }); }
+// Workers AI streams server-sent events; pass on just the text pieces, one JSON line each
+function sseToNdjson(stream, finalLine) {
+  const dec = new TextDecoder(), enc = new TextEncoder(); let buf = '';
+  return new ReadableStream({
+    async start(ctl) {
+      const rd = stream.getReader();
+      try {
+        for (;;) {
+          const { value, done } = await rd.read(); if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let k; while ((k = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
+            if (!line.startsWith('data:')) continue;
+            const d = line.slice(5).trim(); if (!d || d === '[DONE]') continue;
+            try { const j = JSON.parse(d); const t = j.response ?? (j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content) ?? '';
+              if (t) ctl.enqueue(enc.encode(JSON.stringify({ t }) + '\n')); } catch (e) {}
+          }
+        }
+      } catch (e) { ctl.enqueue(enc.encode(JSON.stringify({ error: String(e.message || e) }) + '\n')); }
+      ctl.enqueue(enc.encode(JSON.stringify(finalLine()) + '\n')); ctl.close();
+    }
+  });
+}
+
 export function onRequestOptions() { return new Response(null, { status: 204, headers: cors }); }
 export async function onRequestPost({ request, env }) {
   if (!env.AI) return json({ error: 'AI not available: add a Workers AI binding named AI to this Pages project, then redeploy' }, 503);
@@ -84,27 +110,39 @@ export async function onRequestPost({ request, env }) {
   const model = env.AI_MODEL || DEFAULT_MODEL;
   const messages = [{ role: 'system', content: SYSTEM }, ...convo];
   const T0 = Date.now(), timing = [];
+  const tools = async (calls) => {
+    messages.push({ role: 'assistant', content: '', tool_calls: calls.map(c => ({ id: c.id, type: 'function', function: { name: c.name, arguments: typeof c.args === 'string' ? c.args : JSON.stringify(c.args || {}) } })) });
+    await Promise.all(calls.map(async (c) => {
+      const input = parseArgs(c.args); let r; const t2 = Date.now();
+      try {
+        if (c.name === 'pubchem_lookup') { r = await pubchem(String(input.query || '')); if (r.found) addSource(`PubChem · ${r.title} (CID ${r.cid})`, r.url); }
+        else if (c.name === 'lab_data') { r = await labData(origin); if (r.found) addSource('ChemPulse lab data', origin + '/chem-dashboard/ChemPulseDashboard.html'); }
+        else if (c.name === 'calc_dilution') r = dilution(input);
+        else r = { error: 'unknown tool' };
+      } catch (e) { r = { error: String(e.message || e).slice(0, 200) }; }
+      timing.push(c.name + ':' + (Date.now() - t2));
+      messages.push({ role: 'tool', tool_call_id: c.id, name: c.name, content: JSON.stringify(r) });
+    }));
+  };
   try {
-    for (let round = 0; round < 4; round++) {
-      const t1 = Date.now();
-      const res = await env.AI.run(model, { messages, tools: OA_TOOLS, max_tokens: 600 });
-      timing.push('ai' + round + ':' + (Date.now() - t1));
-      const out = readOut(res);
-      if (!out.calls.length) return json({ text: out.text || 'Sorry, no answer.', sources, model, ms: Date.now() - T0, timing });
-      messages.push({ role: 'assistant', content: out.text || '', tool_calls: out.calls.map(c => ({ id: c.id, type: 'function', function: { name: c.name, arguments: typeof c.args === 'string' ? c.args : JSON.stringify(c.args || {}) } })) });
-      for (const c of out.calls) {
-        const input = parseArgs(c.args); let r; const t2 = Date.now();
-        try {
-          if (c.name === 'pubchem_lookup') { r = await pubchem(String(input.query || '')); if (r.found) addSource(`PubChem · ${r.title} (CID ${r.cid})`, r.url); }
-          else if (c.name === 'lab_data') { r = await labData(origin); if (r.found) addSource('ChemPulse lab data', origin + '/chem-dashboard/ChemPulseDashboard.html'); }
-          else if (c.name === 'calc_dilution') r = dilution(input);
-          else r = { error: 'unknown tool' };
-        } catch (e) { r = { error: String(e.message || e).slice(0, 200) }; }
-        timing.push(c.name + ':' + (Date.now() - t2));
-        messages.push({ role: 'tool', tool_call_id: c.id, name: c.name, content: JSON.stringify(r) });
-      }
+    // 1) one quick call that either answers directly or asks for tools
+    const t1 = Date.now();
+    const first = readOut(await env.AI.run(model, { messages, tools: OA_TOOLS, max_tokens: 350 }));
+    timing.push('ai0:' + (Date.now() - t1));
+    if (!first.calls.length) {
+      const text = first.text || 'Sorry, no answer.';
+      return body.stream ? ndjson([{ t: text }, { done: true, sources, timing }]) : json({ text, sources, model, ms: Date.now() - T0, timing });
     }
-    return json({ text: 'Sorry, I could not finish that answer.', sources });
+    // 2) run the tools (in parallel), then 3) the final answer without tools, streamed when asked
+    await tools(first.calls);
+    if (body.stream) {
+      const up = await env.AI.run(model, { messages, max_tokens: 350, stream: true });
+      return new Response(sseToNdjson(up, () => ({ done: true, sources, timing: [...timing, 'total:' + (Date.now() - T0)] })), { headers: { ...cors, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' } });
+    }
+    const t3 = Date.now();
+    const fin = readOut(await env.AI.run(model, { messages, max_tokens: 350 }));
+    timing.push('ai1:' + (Date.now() - t3));
+    return json({ text: fin.text || 'Sorry, I could not finish that answer.', sources, model, ms: Date.now() - T0, timing });
   } catch (e) {
     // fallback: plain answer without tools from a second model
     try {
