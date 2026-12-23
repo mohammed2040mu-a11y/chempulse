@@ -61,8 +61,9 @@ function dilution({ factor, final_volume_mL, stock_molarity_M }) {
   return { concentrate_mL: +v1.toFixed(2), water_approx_mL: +(final_volume_mL - v1).toFixed(1), result_M: +(stock_molarity_M / factor).toFixed(3), note: 'add concentrate slowly to water, cool, make up to the mark' };
 }
 
+let GW_TOKEN = '';
 async function claude(payload) {
-  const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+  const token = GW_TOKEN;
   const r = await fetch('https://ai-gateway.vercel.sh/v1/messages', { method: 'POST',
     headers: { 'Authorization': 'Bearer ' + token, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(payload) });
   const j = await r.json().catch(() => ({}));
@@ -74,7 +75,9 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 
 export function OPTIONS() { return new Response(null, { status: 204, headers: cors }); }
 export async function POST(req) {
-  if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN) return json({ error: 'AI not available: Vercel AI Gateway is not enabled for this project' }, 503);
+  // On Vercel the function's OIDC token comes in the x-vercel-oidc-token request header
+  GW_TOKEN = process.env.AI_GATEWAY_API_KEY || req.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN || '';
+  if (!GW_TOKEN) return json({ error: 'AI not available: Vercel AI Gateway is not enabled for this project' }, 503);
   let body; try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
   let messages = (Array.isArray(body.messages) ? body.messages : []).slice(-12)
     .map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content).slice(0, 8000) }));
