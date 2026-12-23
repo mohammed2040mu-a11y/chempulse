@@ -6,6 +6,10 @@ export default {
     if (url.pathname === '/api/ask') {
       if (request.method === 'OPTIONS') return onRequestOptions();
       if (request.method === 'POST') return onRequestPost({ request, env });
+      if (request.method === 'GET' && url.searchParams.get('q')) {   // temporary speed check
+        const r = new Request(url.origin + '/api/ask', { method: 'POST', body: JSON.stringify({ messages: [{ role: 'user', content: url.searchParams.get('q') }] }) });
+        return onRequestPost({ request: r, env });
+      }
       return new Response('Method not allowed', { status: 405 });
     }
     // Voice models for the in-app natural voice: served from our own address (Hugging Face blocks
