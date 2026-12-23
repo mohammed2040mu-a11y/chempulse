@@ -76,9 +76,11 @@ try { localStorage.removeItem('cp-convo-voice'); } catch (e) {}
 // Phones (iPhone Safari especially) only allow speech that was first started by a tap.
 // The first tap anywhere on the page plays an empty utterance so later answers can be spoken.
 let voiceUnlocked = false;
+// iPhone only lets a page speak once speech has been started from a tap, and it ignores an utterance
+// that is just a space. So every tap (while nothing is being said) plays one real, silent, very short word.
 function unlockVoice() {
-  if (voiceUnlocked || !('speechSynthesis' in window)) return;
-  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); voiceUnlocked = true; } catch (e) {}
+  if (!('speechSynthesis' in window) || speechSynthesis.speaking || speechSynthesis.pending) return;
+  try { const u = new SpeechSynthesisUtterance('ok'); u.volume = 0; u.rate = 2; u.lang = 'en-US'; speechSynthesis.speak(u); voiceUnlocked = true; } catch (e) {}
 }
 ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, unlockVoice, { capture: true, passive: true }));
 function pickVoice(arabic) {
