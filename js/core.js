@@ -121,6 +121,52 @@ function sayBrowser(text, arabic) {
     return 'ok';
   })();
 }
+// ---------- in-app natural voice (Piper neural voices, stored on the device) ----------
+// Downloaded once (Arabic ~63 MB, English ~63 MB) and kept in the browser's private storage,
+// then spoken offline with no account. Files come through this site's /voices/ path.
+const NV = { on: ls.get('cp-natural-voice', false), mod: null, audio: null, stop: false,
+  ids: { ar: 'ar_JO-kareem-medium', en: 'en_US-hfc_female-medium' } };
+const HF_VOICES = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
+(function routeVoiceFiles() {
+  const of = window.fetch.bind(window);
+  window.fetch = (u, o) => { const url = (u && u.url) || String(u);
+    return url.startsWith(HF_VOICES) ? of('/voices/' + url.slice(HF_VOICES.length), o) : of(u, o); };
+})();
+async function nvLib() { if (!NV.mod) NV.mod = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm'); return NV.mod; }
+async function nvStored() { try { return await (await nvLib()).stored(); } catch (e) { return []; } }
+async function nvDownload(onPct) {
+  const tts = await nvLib(); const ids = [NV.ids.ar, NV.ids.en];
+  for (let i = 0; i < ids.length; i++) {
+    await tts.download(ids[i], (p) => { if (p.total && /\.onnx$/.test(p.url)) onPct && onPct(Math.round((i * 100 + p.loaded * 100 / p.total) / ids.length)); });
+  }
+  onPct && onPct(100);
+}
+function nvPlay(blob) {
+  return new Promise((res) => {
+    const a = NV.audio || (NV.audio = new Audio());
+    const url = URL.createObjectURL(blob);
+    const done = (r) => { a.onended = a.onerror = null; URL.revokeObjectURL(url); res(r); };
+    a.onended = () => done('ok'); a.onerror = () => done('err:audio');
+    a.src = url; a.play().catch(e => done('err:' + (e && e.name || 'play')));
+  });
+}
+async function sayNatural(text, arabic) {
+  const tts = await nvLib(); NV.stop = false;
+  const id = arabic ? NV.ids.ar : NV.ids.en;
+  const parts = (String(text).replace(/\s+/g, ' ').match(/[^.!?؟\n]+[.!?؟]?/g) || [String(text)]).map(x => x.trim()).filter(Boolean);
+  let next = parts.length ? tts.predict({ text: parts[0], voiceId: id }) : null;   // make the next sentence while this one plays
+  for (let i = 0; i < parts.length; i++) {
+    const wav = await next; if (NV.stop) return 'stopped';
+    next = i + 1 < parts.length ? tts.predict({ text: parts[i + 1], voiceId: id }) : null;
+    const r = await nvPlay(wav); if (NV.stop) return 'stopped'; if (r !== 'ok') return r;
+  }
+  return 'ok';
+}
+// a silent sound on the first tap lets the phone play later answers on the same audio player
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+['pointerdown', 'touchend'].forEach(ev => document.addEventListener(ev, () => {
+  if (NV.audio) return; NV.audio = new Audio(SILENT_WAV); NV.audio.play().catch(() => {});
+}, { capture: true, passive: true }));
 async function sayAny(text, arabic) {
   if (env.tts) {
     // keep trying Claude's voice (the better one) for up to ~8 s before using the device voice
@@ -133,6 +179,10 @@ async function sayAny(text, arabic) {
         lastVoiceErr = 'Claude voice: ' + c; break;           // fall through to the device voice
       }
     }
+  }
+  if (NV.on) {
+    try { const r = await sayNatural(text, arabic); if (r === 'ok' || r === 'stopped') { lastVoiceErr = ''; return r; } lastVoiceErr = 'in-app voice: ' + r; }
+    catch (e) { lastVoiceErr = 'in-app voice: ' + String(e && e.message || e).slice(0, 60); }
   }
   let r = await sayBrowser(text, arabic);
   if (r !== 'ok' && r !== 'no-voice' && r !== 'stopped') { await new Promise(x => setTimeout(x, 500)); r = await sayBrowser(text, arabic); }   // one retry
@@ -172,7 +222,7 @@ async function speakInConvo(text, arabic) {
 function speak(text, arabic) {
   if (arabic === undefined) arabic = /[\u0600-\u06FF]/.test(text);
   if (st.convo) { speakInConvo(text, arabic); return true; }
-  if (env.tts) {
+  if (env.tts || NV.on) {
     speaking = true; spokenText = String(text);
     sayAny(text, arabic).finally(() => { speaking = false; echoUntil = Date.now() + 2000; });
     return true;
@@ -181,6 +231,7 @@ function speak(text, arabic) {
 }
 function stopSpeaking() {
   try { env.tts && env.tts.stop(); } catch (e) {}
+  NV.stop = true; try { NV.audio && NV.audio.pause(); } catch (e) {}
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   speaking = false; spokenText = '';
 }
@@ -332,7 +383,8 @@ function openSettings() {
     ['Voice out', env.tts ? 'Claude voice' + (lastVoiceErr ? ' (' + lastVoiceErr + ')' : '') : 'device voice' + (lastVoiceErr ? ' (' + lastVoiceErr + ')' : '')],
     ['Chat', env.chatMode === 'db' ? 'Claude shared data' : env.chatMode === 'server' ? 'Netlify Blobs' : 'demo only'],
     ['PubChem', env.pubchem === 'blocked' ? 'deployed app only' : env.pubchem === 'unknown' ? 'not used yet' : env.pubchem],
-    ['Telemetry', CFG.telemetryUrl ? 'connected' : 'simulated values']];
+    ['Telemetry', CFG.telemetryUrl ? 'connected' : 'simulated values'],
+    ['In-app voice', NV.on ? 'on (stored on this device)' : 'off (phone voice)']];
   const wrap = document.createElement('div');
   wrap.className = 'fixed inset-0 z-50 bg-black/50 flex items-end justify-center';
   wrap.innerHTML = `<div class="w-full max-w-xl bg-light-surface-container-lowest rounded-t-xl p-gutter-lg max-h-[88vh] overflow-y-auto">
@@ -343,6 +395,11 @@ function openSettings() {
       <input data-k="${k}" value="${esc(CFG[k] || '')}" class="mt-1 w-full min-h-[44px] px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low font-mono text-[16px]"></label>`).join('')}
     <div class="flex gap-gutter-sm"><button type="button" data-save class="flex-1 min-h-[48px] rounded bg-light-primary text-light-on-primary font-semibold">Save</button>
     <button type="button" data-export class="min-h-[48px] px-gutter-lg rounded border border-light-outline-variant font-semibold">Copy log (CSV)</button></div>
+    <div class="mt-gutter-lg p-gutter-md rounded border border-light-outline-variant">
+      <p class="font-semibold">Natural voice stored in the app</p>
+      <p class="text-body-sm text-light-on-surface-variant mt-1">Arabic (Kareem) and English voices that sound better than the phone voice. One download of about 125 MB (use Wi-Fi), then it works offline.</p>
+      <button type="button" data-voice class="mt-gutter-sm w-full min-h-[48px] rounded bg-safe-teal text-white font-semibold"></button>
+      <p data-voice-status class="text-body-sm text-light-on-surface-variant mt-1"></p></div>
     <p class="text-body-sm text-light-on-surface-variant mt-gutter-md">Saved on this device. Leave a box empty to use the built-in connection.</p></div>`;
   document.body.appendChild(wrap);
   wrap.querySelector('[data-x]').onclick = () => wrap.remove();
@@ -351,6 +408,21 @@ function openSettings() {
     const v = ls.get('cp-settings', {});
     wrap.querySelectorAll('input[data-k]').forEach(i => { const t = i.value.trim(); if (t) v[i.dataset.k] = t; else delete v[i.dataset.k]; });
     ls.set('cp-settings', v); location.reload();
+  };
+  const vb = wrap.querySelector('[data-voice]'), vs = wrap.querySelector('[data-voice-status]');
+  const vLabel = () => { vb.textContent = NV.on ? 'Turn off natural voice' : 'Download and turn on natural voice'; };
+  vLabel();
+  nvStored().then(list => { vs.textContent = list.length ? 'Stored: ' + list.join(', ') : 'Not downloaded yet'; });
+  vb.onclick = async () => {
+    if (NV.on) { NV.on = false; ls.set('cp-natural-voice', false); vLabel(); vs.textContent = 'Off. Files stay stored.'; return; }
+    vb.disabled = true; vs.textContent = 'Downloading… 0%';
+    try {
+      await nvDownload(p => { vs.textContent = 'Downloading… ' + p + '%'; });
+      NV.on = true; ls.set('cp-natural-voice', true); vs.textContent = 'Ready. Testing…';
+      const r = await sayNatural(isAr() ? 'مرحبا، أنا الدكتور نوفا.' : 'Hello, I am Doctor Nova.', isAr());
+      vs.textContent = r === 'ok' ? 'On. Dr. Nova now speaks with this voice.' : 'Downloaded, but the phone did not play it (' + r + '). Tap the button again.';
+    } catch (e) { vs.textContent = 'Download failed: ' + String(e && e.message || e).slice(0, 80); }
+    vb.disabled = false; vLabel();
   };
   wrap.querySelector('[data-export]').onclick = (e) => {
     const rows = [['time', 'who', 'kind', 'chemical', 'action'], ...logGet().map(x => [x.t, x.who, x.kind, x.chem, x.action])];
