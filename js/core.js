@@ -91,18 +91,32 @@ function pickVoice(arabic) {
 if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch (e) {} }
 let lastVoiceErr = '';
 function sayBrowser(text, arabic) {
-  return new Promise((res) => {
-    if (!('speechSynthesis' in window)) return res('no-voice');
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(text)); u.lang = arabic ? 'ar-SA' : 'en-US';
-    u.rate = 1.05;   // same voice settings as the Stitch design (device default voice)
-    const v = pickVoice(arabic); if (v) u.voice = v;
-    const cap = setTimeout(() => res('timeout'), Math.min(60000, 4000 + String(text).length * 90));
-    u.onend = () => { clearTimeout(cap); res('ok'); };
-    u.onerror = (e) => { clearTimeout(cap); res('err:' + (e.error || '')); };
-    speechSynthesis.speak(u);
-    if (speechSynthesis.paused) speechSynthesis.resume();
-  });
+  // iPhone drops an utterance started right after cancel(), drops ones that are garbage-collected,
+  // and stalls on long text. So: cancel only if busy, wait a moment, keep a reference, speak sentence by sentence.
+  return (async () => {
+    if (!('speechSynthesis' in window)) return 'no-voice';
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); await new Promise(r => setTimeout(r, 250)); }
+    const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟。\n]+[.!?؟。]?/g) || [String(text)];
+    const v = pickVoice(arabic);
+    for (const part of parts) {
+      const t = part.trim(); if (!t) continue;
+      const r = await new Promise((res) => {
+        const u = new SpeechSynthesisUtterance(t); u.lang = arabic ? 'ar-SA' : 'en-US';
+        u.rate = 1.05;   // same voice settings as the Stitch design (device default voice)
+        if (v) u.voice = v;
+        window.__cpUtter = u;   // keep alive until it ends
+        let started = false;
+        const cap = setTimeout(() => res(started ? 'ok' : 'timeout'), Math.min(30000, 5000 + t.length * 120));
+        u.onstart = () => { started = true; };
+        u.onend = () => { clearTimeout(cap); res('ok'); };
+        u.onerror = (e) => { clearTimeout(cap); res(e.error === 'interrupted' || e.error === 'canceled' ? 'stopped' : 'err:' + (e.error || '')); };
+        speechSynthesis.speak(u);
+        setTimeout(() => { if (speechSynthesis.paused) speechSynthesis.resume(); }, 300);
+      });
+      if (r !== 'ok') return r;
+    }
+    return 'ok';
+  })();
 }
 async function sayAny(text, arabic) {
   if (env.tts) {
@@ -118,7 +132,7 @@ async function sayAny(text, arabic) {
     }
   }
   let r = await sayBrowser(text, arabic);
-  if (r !== 'ok' && r !== 'no-voice') { await new Promise(x => setTimeout(x, 500)); r = await sayBrowser(text, arabic); }   // one retry
+  if (r !== 'ok' && r !== 'no-voice' && r !== 'stopped') { await new Promise(x => setTimeout(x, 500)); r = await sayBrowser(text, arabic); }   // one retry
   if (r !== 'ok') lastVoiceErr = (lastVoiceErr ? lastVoiceErr + ' · ' : '') + 'device voice: ' + r;
   return r;
 }
