@@ -107,7 +107,8 @@ export async function onRequestPost({ request, env }) {
   const origin = new URL(request.url).origin;
   const sources = [];
   const addSource = (title, url) => { if (!sources.some(s => s.url === url)) sources.push({ title, url }); };
-  const model = env.AI_MODEL || DEFAULT_MODEL;
+  const model = (body._test && body._model) || env.AI_MODEL || DEFAULT_MODEL;
+  const NOTHINK = { chat_template_kwargs: { enable_thinking: false } };   // answer straight away, no hidden reasoning
   const messages = [{ role: 'system', content: SYSTEM }, ...convo];
   const T0 = Date.now(), timing = [];
   const tools = async (calls) => {
@@ -127,7 +128,7 @@ export async function onRequestPost({ request, env }) {
   try {
     // 1) one quick call that either answers directly or asks for tools
     const t1 = Date.now();
-    const first = readOut(await env.AI.run(model, { messages, tools: OA_TOOLS, max_tokens: 350 }));
+    const first = readOut(await env.AI.run(model, { messages, tools: OA_TOOLS, max_tokens: 350, ...NOTHINK }));
     timing.push('ai0:' + (Date.now() - t1));
     if (!first.calls.length) {
       const text = first.text || 'Sorry, no answer.';
@@ -136,11 +137,11 @@ export async function onRequestPost({ request, env }) {
     // 2) run the tools (in parallel), then 3) the final answer without tools, streamed when asked
     await tools(first.calls);
     if (body.stream) {
-      const up = await env.AI.run(model, { messages, max_tokens: 350, stream: true });
+      const up = await env.AI.run(model, { messages, max_tokens: 350, stream: true, ...NOTHINK });
       return new Response(sseToNdjson(up, () => ({ done: true, sources, timing: [...timing, 'total:' + (Date.now() - T0)] })), { headers: { ...cors, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' } });
     }
     const t3 = Date.now();
-    const fin = readOut(await env.AI.run(model, { messages, max_tokens: 350 }));
+    const fin = readOut(await env.AI.run(model, { messages, max_tokens: 350, ...NOTHINK }));
     timing.push('ai1:' + (Date.now() - t3));
     return json({ text: fin.text || 'Sorry, I could not finish that answer.', sources, model, ms: Date.now() - T0, timing });
   } catch (e) {
