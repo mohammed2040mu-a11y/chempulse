@@ -1,5 +1,5 @@
 // ChemPulse service worker: app shell + data work offline.
-const CACHE = 'chempulse-v7';
+const CACHE = 'chempulse-v8';
 const SHELL = ['./', './index.html', './scanner-main/ChemPulseScanner.html', './chem-command-hub/ChemPulseCommandHub.html', './chem-dashboard/ChemPulseDashboard.html',
   './chem-dashboard-clinical/ChemPulseClinicalHub.html', './chem-matrix/ChemPulseMatrix.html', './js/config.js', './js/core.js', './data/lab-data.json', './manifest.json', './icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

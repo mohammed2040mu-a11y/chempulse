@@ -117,7 +117,8 @@ async function sayAny(text, arabic) {
       }
     }
   }
-  const r = await sayBrowser(text, arabic);
+  let r = await sayBrowser(text, arabic);
+  if (r !== 'ok' && r !== 'no-voice') { await new Promise(x => setTimeout(x, 500)); r = await sayBrowser(text, arabic); }   // one retry
   if (r !== 'ok') lastVoiceErr = (lastVoiceErr ? lastVoiceErr + ' · ' : '') + 'device voice: ' + r;
   return r;
 }
@@ -129,8 +130,11 @@ async function pauseMic() {
     await new Promise(r => setTimeout(r, 250));
     return;
   }
+  // iPhone keeps the audio in "recording" mode until speech recognition has fully ended,
+  // and any sound played before that is silent. Wait for the recogniser to end, then a little more.
   if (rec) { try { rec.abort(); } catch (e) {} }
-  return new Promise(r => setTimeout(r, 150));
+  for (let i = 0; i < 20 && st.listening; i++) await new Promise(r => setTimeout(r, 50));
+  return new Promise(r => setTimeout(r, 450));
 }
 function resumeMic() {
   st.pausedForSpeech = false;
