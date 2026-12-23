@@ -102,13 +102,12 @@ function sayBrowser(text, arabic) {
     if (!('speechSynthesis' in window)) return 'no-voice';
     if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); await new Promise(r => setTimeout(r, 250)); }
     const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟。\n]+[.!?؟。]?/g) || [String(text)];
-    const v = pickVoice(arabic);
     for (const part of parts) {
       const t = part.trim(); if (!t) continue;
       const r = await new Promise((res) => {
         const u = new SpeechSynthesisUtterance(t); u.lang = arabic ? 'ar-SA' : 'en-US';
         u.rate = 1.05;   // same voice settings as the Stitch design (device default voice)
-        if (v) u.voice = v;
+        // no u.voice: on iPhone a chosen voice object can hang silently; the language alone picks the phone's voice (as Stitch does)
         window.__cpUtter = u;   // keep alive until it ends
         let started = false;
         const cap = setTimeout(() => res(started ? 'ok' : 'timeout'), Math.min(30000, 5000 + t.length * 120));
@@ -126,7 +125,7 @@ function sayBrowser(text, arabic) {
 // ---------- in-app natural voice (Piper neural voices, stored on the device) ----------
 // Downloaded once (Arabic ~63 MB, English ~63 MB) and kept in the browser's private storage,
 // then spoken offline with no account. Files come through this site's /voices/ path.
-const NV = { on: ls.get('cp-natural-voice', false), mod: null, audio: null, stop: false, pre: new Map(),
+const NV = { on: ls.get('cp-natural-voice', false) && !/iPhone|iPad|iPod/.test(navigator.userAgent), mod: null, audio: null, stop: false, pre: new Map(),
   ids: { ar: 'ar_JO-kareem-medium', en: 'en_US-hfc_female-medium' } };
 const HF_VOICES = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
 (function routeVoiceFiles() {
@@ -462,7 +461,9 @@ function openSettings() {
     ls.set('cp-settings', v); location.reload();
   };
   const vb = wrap.querySelector('[data-voice]'), vs = wrap.querySelector('[data-voice-status]');
-  const vLabel = () => { vb.textContent = NV.on ? 'Turn off natural voice' : 'Download and turn on natural voice'; };
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (IOS) { vb.disabled = true; vb.classList.add('opacity-40'); }
+  const vLabel = () => { vb.textContent = IOS ? 'Not available on iPhone (uses the phone voice)' : NV.on ? 'Turn off natural voice' : 'Download and turn on natural voice'; };
   vLabel();
   nvStored().then(list => { vs.textContent = list.length ? 'Stored: ' + list.join(', ') : 'Not downloaded yet'; });
   vb.onclick = async () => {
