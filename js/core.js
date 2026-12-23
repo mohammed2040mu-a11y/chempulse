@@ -415,11 +415,11 @@ function openDeployConsole() { if (/^https:\/\//.test(CFG.deployConsoleUrl)) win
 
 // ---------- UI: bottom nav + settings ----------
 function injectNav() {
-  const items = [[PATHS.scanner, 'qr_code_scanner', 'Scan', 'scanner'], [PATHS.hub, 'hub', 'Hub', 'hub'], [PATHS.dashboard, 'dashboard', 'Lab', 'dashboard']];
+  const items = [[PATHS.scanner, 'qr_code_scanner', 'Scan', 'scanner'], [PATHS.dashboard, 'dashboard', 'Lab', 'dashboard']];
   const nav = document.createElement('nav');
   nav.className = 'fixed bottom-0 inset-x-0 z-40 bg-light-primary text-light-on-primary border-t border-light-primary-container';
   nav.style.paddingBottom = 'env(safe-area-inset-bottom)';
-  nav.innerHTML = `<div class="max-w-xl mx-auto grid grid-cols-4">${items.map(([h, ic, l, p]) =>
+  nav.innerHTML = `<div class="max-w-xl mx-auto grid grid-cols-3">${items.map(([h, ic, l, p]) =>
     `<a href="${h}" class="flex flex-col items-center justify-center min-h-[56px] gap-0.5 text-[11px] font-semibold ${p === PAGE ? 'text-scan-cyan bg-light-primary-container' : 'opacity-80'}"><span class="material-symbols-outlined text-[22px]">${ic}</span>${l}</a>`).join('')}
     <button type="button" id="cp-nova-btn" class="flex flex-col items-center justify-center min-h-[56px] gap-0.5 text-[11px] font-semibold text-scan-cyan"><span class="material-symbols-outlined text-[22px]">science</span>Dr. Nova</button></div>`;
   document.body.appendChild(nav);
@@ -658,16 +658,6 @@ async function livePubChem(q, cid) {
 const SILENCE_MS = 900;
 let vbuf = '', vpartial = '', vtimer = null, rec = null;
 function voiceInit() {
-  const panel = $('voice-assistant-panel');
-  if (panel) {
-    const mic = document.createElement('button');
-    mic.type = 'button'; mic.id = 'cp-mic';
-    mic.className = 'shrink-0 w-[56px] h-[56px] rounded-full bg-scan-cyan text-white grid place-items-center shadow';
-    mic.setAttribute('aria-label', 'Start or stop conversation');
-    mic.innerHTML = '<span class="material-symbols-outlined text-[28px]">mic</span>';
-    panel.firstElementChild.appendChild(mic);
-    mic.onclick = () => { openChemist(); micToggle(); };
-  }
   if (env.dict) {
     env.dict.onPartial(({ text }) => heard(text, false));
     env.dict.onFinal(({ text }) => heard(text, true));
@@ -1159,9 +1149,25 @@ async function hubInit() {
   chemDbInit('hub-chem-search', 'hub-chem-list');
 }
 
+
+// ---------- cleanup approved by the user: hide duplicates and controls that do nothing useful ----------
+// Hidden (not deleted from the Stitch files) so Stitch's own scripts keep working.
+function tidyScreens() {
+  const st = document.createElement('style');
+  st.textContent = '#btn-roaming-chemist,#btn-toggle-roam,#btn-ai-voice,#btn-device-hub,a[href*="ClinicalHub"],.cp-hide{display:none!important}';
+  document.head.appendChild(st);
+  const hide = (el) => { if (el) el.classList.add('cp-hide'); };
+  const rc = $('btn-roaming-chemist');                       // the moving chemist and its "Camera · Ready" label
+  if (rc && rc.parentElement && rc.parentElement.querySelectorAll('button,a').length === 1 && rc.parentElement !== document.body) hide(rc.parentElement);
+  const byText = (sel, re) => [...document.querySelectorAll(sel)].filter(e => re.test(e.textContent.replace(/\s+/g, ' ')));
+  byText('header a', /^\s*\S*\s*Scan\s*$/).forEach(hide);   // "Scan" at the top (the bottom bar has it)
+  if (PAGE === 'scanner') byText('[aria-label="Scanner action modules"] button', /Fleet & Deploy|Refinery & AI|Admin Support/).forEach(hide);
+  if (PAGE === 'dashboard') byText('[aria-label="Dashboard module navigation"] button', /AI Assistant/).forEach(hide);
+}
 // =====================================================================
 window.CPCore = { speak, aiReady, processAsk, chatReady, chatSend, verifyPin, openDeployConsole, pubchemLookup, logAdd };
 injectNav();
+tidyScreens();
 detectBackends().then(() => {
   chemistSheetInit();
   voiceInit();
