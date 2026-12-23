@@ -730,7 +730,9 @@ function micToggle() {
   heading(isAr() ? 'محادثة مستمرة · تكلّم في أي وقت' : 'Conversation on · speak any time');
   logAdd('Voice conversation started', 'voice');
   if (env.dict) {                                  // must start straight from the click
-    env.dict.start().catch(e => { st.convo = false; micUi(); if (e && e.code === 'not_granted') toast('Microphone not allowed.'); });
+    env.dict.start().catch(e => { st.convo = false; micUi(); const c = (e && (e.code || e.message)) || 'error';
+      toast(c === 'not_granted' ? 'Microphone not allowed. Allow the microphone for Claude in your phone settings.' : 'Microphone could not start (' + c + ').');
+      if ($('cp-thread')) { st.history.push({ role: 'sys', text: 'Mic: ' + c }); renderThread(); } });
     return;
   }
   startRec();
