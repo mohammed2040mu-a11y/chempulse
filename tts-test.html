@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>tts test</title>
+<pre id="o">starting…</pre>
+<script type="module">
+const o = document.getElementById('o'); const log = (t) => { o.textContent += '\n' + t; };
+try {
+  const t0 = performance.now();
+  const tts = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm');
+  log('lib loaded ' + Math.round(performance.now() - t0) + 'ms');
+  let last = 0;
+  const wav = await tts.predict({ text: 'مرحبا، أنا الدكتور نوفا. التولوين سائل سريع الاشتعال.', voiceId: 'ar_JO-kareem-medium' },
+    (p) => { const pc = Math.round(p.loaded * 100 / p.total); if (pc - last >= 25) { last = pc; log('download ' + p.url.split('/').pop() + ' ' + pc + '%'); } });
+  log('AR wav bytes ' + wav.size + ' in ' + Math.round(performance.now() - t0) + 'ms');
+  const t1 = performance.now();
+  const wav2 = await tts.predict({ text: 'Toluene is a highly flammable liquid.', voiceId: 'en_US-hfc_female-medium' });
+  log('EN wav bytes ' + wav2.size + ' in ' + Math.round(performance.now() - t1) + 'ms');
+  log('stored: ' + JSON.stringify(await tts.stored()));
+  log('DONE');
+} catch (e) { log('ERROR ' + (e && (e.stack || e.message) || e)); }
+</script>
