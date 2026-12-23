@@ -13,7 +13,8 @@ const ls = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-const CFG = Object.assign({}, window.CP_CONFIG || {}, ls.get('cp-settings', {}));
+// saved values override the defaults only when they are not empty (an empty box keeps the built-in connection)
+const CFG = Object.assign({}, window.CP_CONFIG || {}, Object.fromEntries(Object.entries(ls.get('cp-settings', {})).filter(([k, v]) => v !== '' && v != null)));
 const SP = {                                     // read-only view of what the Stitch page shows (no hooks into its code)
   get activeReagent() { const c = document.querySelector('.reagent-chip.bg-light-primary'); return c ? c.dataset.reagent : 'h2so4'; },
   get activeTarget() { const t = document.querySelector('.target-tab[aria-selected="true"]'); return t ? t.dataset.targetKey : 'h2so4'; },
@@ -287,7 +288,7 @@ function injectNav() {
 function openSettings() {
   const fields = [['benchName', 'Bench / user name'], ['telemetryUrl', 'Telemetry JSON URL (DCS / PI proxy)'], ['labopsDocsUrl', 'LabOps docs / SOP URL'],
     ['deployConsoleUrl', 'Deployment console URL'], ['aiEndpoint', 'AI endpoint'], ['chatEndpoint', 'Chat endpoint']];
-  const st = [['AI', env.aiMode === 'claude' ? 'Claude (in claude.ai)' : env.aiMode === 'server' ? 'Netlify function' : 'not connected'],
+  const st = [['AI', env.aiMode === 'claude' ? 'Claude (in claude.ai)' : env.aiMode === 'server' ? 'server ' + CFG.aiEndpoint : 'not connected'],
     ['Voice', env.dict ? 'Claude dictation' : (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Browser speech' : 'not available'],
     ['Voice out', env.tts ? 'Claude voice' + (lastVoiceErr ? ' (' + lastVoiceErr + ')' : '') : 'device voice' + (lastVoiceErr ? ' (' + lastVoiceErr + ')' : '')],
     ['Chat', env.chatMode === 'db' ? 'Claude shared data' : env.chatMode === 'server' ? 'Netlify Blobs' : 'demo only'],
@@ -303,13 +304,13 @@ function openSettings() {
       <input data-k="${k}" value="${esc(CFG[k] || '')}" class="mt-1 w-full min-h-[44px] px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low font-mono text-[16px]"></label>`).join('')}
     <div class="flex gap-gutter-sm"><button type="button" data-save class="flex-1 min-h-[48px] rounded bg-light-primary text-light-on-primary font-semibold">Save</button>
     <button type="button" data-export class="min-h-[48px] px-gutter-lg rounded border border-light-outline-variant font-semibold">Copy log (CSV)</button></div>
-    <p class="text-body-sm text-light-on-surface-variant mt-gutter-md">Saved on this device. Server keys (Claude API, admin PIN) live only in Netlify environment variables.</p></div>`;
+    <p class="text-body-sm text-light-on-surface-variant mt-gutter-md">Saved on this device. Leave a box empty to use the built-in connection.</p></div>`;
   document.body.appendChild(wrap);
   wrap.querySelector('[data-x]').onclick = () => wrap.remove();
   wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
   wrap.querySelector('[data-save]').onclick = () => {
     const v = ls.get('cp-settings', {});
-    wrap.querySelectorAll('input[data-k]').forEach(i => { v[i.dataset.k] = i.value.trim(); });
+    wrap.querySelectorAll('input[data-k]').forEach(i => { const t = i.value.trim(); if (t) v[i.dataset.k] = t; else delete v[i.dataset.k]; });
     ls.set('cp-settings', v); location.reload();
   };
   wrap.querySelector('[data-export]').onclick = (e) => {
@@ -640,7 +641,7 @@ function chemistSheetInit() {
 function openChemist() { const w = $('cp-chemist'); if (w) { w.hidden = false; renderThread(); } }
 function renderThread() {
   const th = $('cp-thread'); if (!th) return;
-  const intro = { role: 'sys', text: aiReady() ? 'Ask in Arabic or English. Short commands (read safety, dilute, scan) still run instantly without AI.' : 'AI is not connected here. On Netlify, add ANTHROPIC_API_KEY to turn it on.' };
+  const intro = { role: 'sys', text: aiReady() ? 'Ask in Arabic or English. Short commands (read safety, dilute, scan) still run instantly without AI.' : 'AI is not reachable right now. Open ⚙ Connections and clear the AI endpoint box, then Save.' };
   th.innerHTML = '';
   [intro, ...st.history].forEach(m => {
     const d = document.createElement('div');
