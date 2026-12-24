@@ -661,6 +661,14 @@ function voiceInit() {
   // Stitch's "Speak with the AI Chemist" panel has no microphone of its own: tapping it opens Dr. Nova and starts listening
   const panel = $('voice-assistant-panel');
   if (panel) {
+    // the round microphone button in the voice panel (restored at the user's request)
+    const mic = document.createElement('button');
+    mic.type = 'button'; mic.id = 'cp-mic';
+    mic.className = 'shrink-0 w-[56px] h-[56px] rounded-full bg-scan-cyan text-white grid place-items-center shadow';
+    mic.setAttribute('aria-label', 'Start or stop conversation');
+    mic.innerHTML = '<span class="material-symbols-outlined text-[28px]">mic</span>';
+    panel.firstElementChild.appendChild(mic);
+    mic.onclick = (e) => { e.stopPropagation(); openChemist(); micToggle(); };
     panel.style.cursor = 'pointer';
     panel.addEventListener('click', (e) => { if (e.target.closest('button,a')) return; openChemist(); if (!st.convo) micToggle(); });
   }
